@@ -4,4 +4,3 @@ dnspython
 APScheduler
 Flask
 pymongo[srv]
-
