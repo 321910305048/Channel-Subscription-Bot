@@ -94,46 +94,81 @@ def cb_add_new(call):
     bot.register_next_step_handler(msg, get_plans)
 
 
+
 def get_plans(message):
     if message.forward_from_chat:
         ch_id = message.forward_from_chat.id
         ch_name = message.forward_from_chat.title
 
-        msg = bot.send_message(
+        bot.send_message(
             ADMIN_ID,
-            f"Channel Detected: {ch_name}\n\n"
-            "Enter subscription plans in this format:\n\n"
-            "`Minutes:Price, Minutes:Price`\n\n"
-            "Example:\n"
-            "`1440:99, 43200:199`\n\n"
-            "1440 = 1 Day\n"
-            "43200 = 30 Days",
-            parse_mode="Markdown"
+            f"Channel detected: {ch_name}\n\n"
+            "Send subscription plans like this:\n"
+            "1440:99, 43200:199"
         )
 
-        bot.register_next_step_handler(
-            msg, finalize_channel, ch_id, ch_name
+        bot.register_next_step_handler_by_chat_id(
+            ADMIN_ID,
+            finalize_channel,
+            ch_id,
+            ch_name
         )
     else:
         bot.send_message(
             ADMIN_ID,
-            "❌ Message was not forwarded. Use /add to try again."
+            "❌ Please forward a message directly from your channel. Try /add again."
         )
+
+
 
 
 def finalize_channel(message, ch_id, ch_name):
     try:
-        raw_plans = message.text.split(',')
+        print("RECEIVED MESSAGE:", repr(message.text))
+
+        if not message.text:
+            raise ValueError("Please send plans as text.")
+
         plans_dict = {}
-        for p in raw_plans:
-            t, pr = p.strip().split(':')
-            plans_dict[t] = pr
-        
-        channels_col.update_one({"channel_id": ch_id}, {"$set": {"name": ch_name, "plans": plans_dict, "admin_id": ADMIN_ID}}, upsert=True)
-        bot_username = bot.get_me().username
-        bot.send_message(ADMIN_ID, f"✅ Setup Successful!\n\nInvite Link for users:\n`https://t.me/{bot_username}?start={ch_id}`", parse_mode="Markdown")
-    except:
-        bot.send_message(ADMIN_ID, "❌ Invalid format. Please use `Min:Price, Min:Price`. Use /add to retry.")
+
+        for item in message.text.strip().split(","):
+            parts = item.strip().split(":")
+
+            if len(parts) != 2:
+                raise ValueError(f"Wrong format: {item}")
+
+            days_or_minutes = int(parts[0].strip())
+            price = int(parts[1].strip())
+
+            if days_or_minutes <= 0 or price <= 0:
+                raise ValueError("Days/minutes and price must be positive.")
+
+            plans_dict[str(days_or_minutes)] = price
+
+        channels_col.update_one(
+            {"channel_id": ch_id},
+            {"$set": {
+                "name": ch_name,
+                "plans": plans_dict,
+                "admin_id": ADMIN_ID
+            }},
+            upsert=True
+        )
+
+        bot.send_message(
+            ADMIN_ID,
+            f"✅ Channel Added Successfully!\n\n"
+            f"Channel: {ch_name}\n"
+            f"Plans: {plans_dict}"
+        )
+
+    except Exception as e:
+        print("FINAL ERROR:", repr(e))
+        bot.send_message(
+            ADMIN_ID,
+            f"❌ Actual Error:\n{repr(e)}\n\n"
+            "Use format: 1440:99, 43200:199"
+        )
 
 # --- USER: PAYMENT FLOW ---
 
