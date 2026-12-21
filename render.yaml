@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: telegram-subscription-bot
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    healthCheckPath: /health
+    disk:
+      name: telegram-bot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: UPI_ID
+        sync: false
+      - key: UPI_NAME
+        value: Subscription
+      - key: CONTACT_USERNAME
+        sync: false
+      - key: CHANNEL_IDS
+        sync: false
+      - key: PLANS
+        value: 7:49,30:99,90:249,365:799
+      - key: CURRENCY
+        value: INR
+      - key: DATABASE_PATH
+        value: /var/data/bot.db
+      - key: CHECK_INTERVAL_SECONDS
+        value: "60"
