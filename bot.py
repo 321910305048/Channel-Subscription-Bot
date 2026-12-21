@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import os
 import time
 import sqlite3
@@ -5,6 +6,7 @@ import threading
 import logging
 import csv
 import io
+
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
@@ -22,7 +24,7 @@ CHANNEL_IDS_RAW = os.getenv("CHANNEL_IDS", "").strip()
 # Format: 7:49,30:99,90:249,365:799  (days:price)
 PLANS_RAW = os.getenv("PLANS", "7:49,30:99,90:249,365:799").strip()
 CURRENCY = os.getenv("CURRENCY", "INR").strip().upper()
-DATABASE_PATH = os.getenv("DATABASE_PATH", "/var/data/bot.db").strip()
+DATABASE_PATH = os.getenv("DATABASE_PATH", "bot.db").strip()
 PORT = int(os.getenv("PORT", "10000"))
 CHECK_INTERVAL_SECONDS = int(os.getenv("CHECK_INTERVAL_SECONDS", "60"))
 
@@ -83,15 +85,23 @@ bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML", threaded=True)
 app = Flask(__name__)
 
 # -------------------- DATABASE --------------------
+@contextmanager
 def db_connect():
-    # SQLite is local to this Render service. DATABASE_PATH must be under
-    # the Render persistent disk mount path (default /var/data).
     os.makedirs(os.path.dirname(DATABASE_PATH) or ".", exist_ok=True)
+
     conn = sqlite3.connect(DATABASE_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+    conn.execute("PRAGMA busy_timeout=30000")
+
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def init_db():
     with db_connect() as conn:
@@ -124,6 +134,10 @@ def init_db():
             expires_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
             FOREIGN KEY(user_id) REFERENCES users(user_id)
+        );
+        CREATE TABLE IF NOT EXISTS expiry_actions (
+            user_id INTEGER PRIMARY KEY,
+            processed_at TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS expiry_actions (
@@ -286,6 +300,10 @@ def activate_subscription(user_id, days):
         conn.execute("DELETE FROM expiry_actions WHERE user_id=?", (user_id,))
         conn.commit()
     return new_expiry
+    conn.execute(
+    "DELETE FROM expiry_actions WHERE user_id=?",
+    (user_id,)
+)
 
 def make_invite_links():
     links = []
