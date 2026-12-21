@@ -93,16 +93,33 @@ def cb_add_new(call):
     msg = bot.send_message(ADMIN_ID, "Please FORWARD any message from your channel here.")
     bot.register_next_step_handler(msg, get_plans)
 
+
 def get_plans(message):
     if message.forward_from_chat:
         ch_id = message.forward_from_chat.id
         ch_name = message.forward_from_chat.title
-        msg = bot.send_message(ADMIN_ID, 
-            f"Channel Detected: *{ch_name}*\n\nEnter plans in format (Minutes:Price):\n`Min:Price, Min:Price` \n\n"
-            "Example:\n`1440:99, 43200:199` (1 Day and 30 Days)", parse_mode="Markdown")
-        bot.register_next_step_handler(msg, finalize_channel, ch_id, ch_name)
+
+        msg = bot.send_message(
+            ADMIN_ID,
+            f"Channel Detected: {ch_name}\n\n"
+            "Enter subscription plans in this format:\n\n"
+            "`Minutes:Price, Minutes:Price`\n\n"
+            "Example:\n"
+            "`1440:99, 43200:199`\n\n"
+            "1440 = 1 Day\n"
+            "43200 = 30 Days",
+            parse_mode="Markdown"
+        )
+
+        bot.register_next_step_handler(
+            msg, finalize_channel, ch_id, ch_name
+        )
     else:
-        bot.send_message(ADMIN_ID, "❌ Error: Message was not forwarded. Use /add to try again.")
+        bot.send_message(
+            ADMIN_ID,
+            "❌ Message was not forwarded. Use /add to try again."
+        )
+
 
 def finalize_channel(message, ch_id, ch_name):
     try:
