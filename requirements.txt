@@ -1,4 +1,5 @@
 pyTelegramBotAPI
-pymongo[srv]
-apscheduler
-flask
+pymongo
+dnspython
+APScheduler
+Flask
