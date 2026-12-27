@@ -500,7 +500,8 @@ def admin_photo(m):
 def maintenance_loop():
     while True:
         try:
-            with conn(db1) as c: c.execute("DELETE FROM bank_transactions WHERE transaction_date < CURRENT_DATE - INTERVAL '30 days'")
+            with conn(db1) as c:
+                c.execute("DELETE FROM bank_transactions WHERE tran_date < CURRENT_DATE - INTERVAL '30 days'")
             with conn(db2) as c:
                 c.execute("UPDATE payments SET status='EXPIRED' WHERE status='PENDING' AND submitted_at < NOW()-INTERVAL '30 days'")
                 c.execute('''INSERT INTO expiry_jobs(telegram_id,status) SELECT telegram_id,'PENDING' FROM subscriptions
