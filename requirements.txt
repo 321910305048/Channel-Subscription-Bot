@@ -1,6 +1,6 @@
 pyTelegramBotAPI==4.29.1
 Flask==3.1.2
-psycopg[binary,pool]==3.2.9
+psycopg[binary,pool]==3.2.10
 pandas==2.3.3
 openpyxl==3.1.5
 xlrd==2.0.2
