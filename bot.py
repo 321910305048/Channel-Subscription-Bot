@@ -62,11 +62,39 @@ def admin(uid): return int(uid)==ADMIN_ID
 def init_db():
     with conn(db1) as c:
         c.execute('''CREATE TABLE IF NOT EXISTS bank_transactions(
-          id BIGSERIAL PRIMARY KEY, transaction_date DATE NOT NULL, particular TEXT NOT NULL,
-          utr VARCHAR(12) NOT NULL UNIQUE, credit NUMERIC(12,2) NOT NULL, balance NUMERIC(14,2),
-          source_filename TEXT, uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW())''')
+          id BIGSERIAL PRIMARY KEY,
+          tran_date DATE NOT NULL,
+          value_date DATE,
+          particular TEXT NOT NULL,
+          utr VARCHAR(12) NOT NULL UNIQUE,
+          credit NUMERIC(12,2) NOT NULL,
+          balance_amount NUMERIC(14,2),
+          source_filename TEXT,
+          uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )''')
+
+        # Safely migrate existing DB1 columns without deleting transactions.
+        cols = c.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name = 'bank_transactions'
+        """).fetchall()
+        existing = {x['column_name'] for x in cols}
+
+        if 'transaction_date' in existing and 'tran_date' not in existing:
+            c.execute('ALTER TABLE bank_transactions RENAME COLUMN transaction_date TO tran_date')
+
+        if 'balance' in existing and 'balance_amount' not in existing:
+            c.execute('ALTER TABLE bank_transactions RENAME COLUMN balance TO balance_amount')
+
+        c.execute('ALTER TABLE bank_transactions ADD COLUMN IF NOT EXISTS value_date DATE')
         c.execute('CREATE INDEX IF NOT EXISTS idx_bank_utr ON bank_transactions(utr)')
-        c.execute("DELETE FROM bank_transactions WHERE transaction_date < CURRENT_DATE - INTERVAL '30 days'")
+        c.execute("""
+            DELETE FROM bank_transactions
+            WHERE tran_date < CURRENT_DATE - INTERVAL '30 days'
+        """)
+
     with conn(db2) as c:
         c.execute('''CREATE TABLE IF NOT EXISTS users(
           telegram_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT,
@@ -91,7 +119,6 @@ def init_db():
         c.execute('''CREATE TABLE IF NOT EXISTS expiry_jobs(
           telegram_id BIGINT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'PENDING', attempts INT NOT NULL DEFAULT 0,
           next_attempt TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_error TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())''')
-
 def save_user(u):
     with conn(db2) as c:
         c.execute('''INSERT INTO users(telegram_id,username,first_name,last_name) VALUES(%s,%s,%s,%s)
