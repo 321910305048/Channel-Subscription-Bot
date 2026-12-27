@@ -252,7 +252,7 @@ def verify_pending_for_utr(utr):
         old=c.execute('SELECT expires_at FROM subscriptions WHERE telegram_id=%s FOR UPDATE',(p['telegram_id'],)).fetchone()
         start=old['expires_at'] if old and old['expires_at']>now() else now()
         expiry=start+timedelta(days=p['plan_days'])
-        c.execute("UPDATE payments SET status='ACTIVE',verified_at=NOW(),expires_at=%s,bank_date=%s WHERE id=%s",(expiry,bank['transaction_date'],p['id']))
+        c.execute("UPDATE payments SET status='ACTIVE',verified_at=NOW(),expires_at=%s,bank_date=%s WHERE id=%s",(expiry,bank['tran_date'],p['id']))
         c.execute('''INSERT INTO subscriptions(telegram_id,expires_at,plan_days,updated_at,expiry_notified)
           VALUES(%s,%s,%s,NOW(),FALSE) ON CONFLICT(telegram_id) DO UPDATE SET expires_at=EXCLUDED.expires_at,
           plan_days=EXCLUDED.plan_days,updated_at=NOW(),expiry_notified=FALSE''',(p['telegram_id'],expiry,p['plan_days']))
