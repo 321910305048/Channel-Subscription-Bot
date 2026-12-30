@@ -1246,13 +1246,73 @@ def _admin_set_mode(mode: str):
     set_setting("admin_mode", mode)
 
 
+
 def _admin_text(message):
     t = (message.text or "").strip()
     chat_id = message.chat.id
+
     if t in ("/admin", "/start"):
         admin_main_menu(chat_id)
         return
+
+    # Admin menu selections
+    if t == "1. Upload bank statements":
+        _admin_set_mode("bank")
+        bot.reply_to(message, "Upload a bank statement as PDF, XLSX, XLS, CSV or TXT. You may also paste the approved tran_date / credit_amt / particular_utr key-value text format.")
+        return
+
+    elif t == "2. Today's total payments":
+        _admin_set_mode("idle")
+        _show_payment_totals(chat_id)
+        return
+
+    elif t == "3. Admin slot phase details":
+        _admin_set_mode("idle")
+        _show_slot_details(chat_id)
+        return
+
+    elif t == "4. Upload any other file":
+        _admin_set_mode("idle")
+        k = types.InlineKeyboardMarkup(row_width=1)
+        k.add(types.InlineKeyboardButton("Check and Update UPI & QR Code", callback_data="admin:upi_qr"),
+              types.InlineKeyboardButton("Get File ID", callback_data="admin:get_file_id"))
+        bot.send_message(chat_id, "Upload Any Other File", reply_markup=k)
+        return
+
+    elif t == "5. Stop receiving payments today":
+        _admin_set_mode("idle")
+        k = types.InlineKeyboardMarkup()
+        k.add(types.InlineKeyboardButton("Confirm — Stop Payments", callback_data="admin:stop_confirm"),
+              types.InlineKeyboardButton("Cancel", callback_data="admin:cancel"))
+        bot.send_message(chat_id, "⚠️ Are you sure you want to stop receiving payments for today?", reply_markup=k)
+        return
+
+    elif t == "Resume Payments":
+        _admin_set_mode("idle")
+        set_setting("daily_stop_date", local_today().isoformat())
+        set_setting("daily_stop_active", "false")
+        bot.reply_to(message, "Payments have been resumed. Today's successful payment count and slot phase have been preserved.", reply_markup=admin_keyboard())
+        return
+
+    elif t == "6. Download DB2 files":
+        _admin_set_mode("idle")
+        k = types.InlineKeyboardMarkup(row_width=1)
+        k.add(types.InlineKeyboardButton("Download Complete DB2 Backup", callback_data="admin:db2_full"),
+              types.InlineKeyboardButton("Download Individual Tables", callback_data="admin:db2_tables"))
+        bot.send_message(chat_id, "Download DB2 Files", reply_markup=k)
+        return
+
+    elif t == "7. Update main channel":
+        _admin_set_mode("idle")
+        _show_channel_switch(chat_id)
+        return
+
+    elif t == "Yes" or t == "YES":
+        return
+
+    # Existing input-mode processing
     mode = get_setting("admin_mode")
+
     if mode in ("bank_text", "bank") and "=" in t and ("tran_date" in t.lower() or "tran date" in t.lower()):
         try:
             rows = parse_statement("statement.txt", t.encode("utf-8"))
@@ -1264,6 +1324,7 @@ def _admin_text(message):
         finally:
             _admin_set_mode("idle")
         return
+
     if mode == "upi":
         if len(t) > 15:
             bot.reply_to(message, "UPI ID must be no longer than 15 characters. Please try again.")
@@ -1272,39 +1333,10 @@ def _admin_text(message):
         bot.reply_to(message, f"Please confirm this UPI ID: <code>{t}</code>",
                      reply_markup=_yes_no_keyboard("upi_confirm"))
         return
-    if t == "1. Upload bank statements":
-        _admin_set_mode("bank")
-        bot.reply_to(message, "Upload a bank statement as PDF, XLSX, XLS, CSV or TXT. You may also paste the approved tran_date / credit_amt / particular_utr key-value text format.")
-    elif t == "2. Today's total payments":
-        _show_payment_totals(chat_id)
-    elif t == "3. Admin slot phase details":
-        _show_slot_details(chat_id)
-    elif t == "4. Upload any other file":
-        k = types.InlineKeyboardMarkup(row_width=1)
-        k.add(types.InlineKeyboardButton("Check and Update UPI & QR Code", callback_data="admin:upi_qr"),
-              types.InlineKeyboardButton("Get File ID", callback_data="admin:get_file_id"))
-        bot.send_message(chat_id, "Upload Any Other File", reply_markup=k)
-    elif t == "5. Stop receiving payments today":
-        k = types.InlineKeyboardMarkup()
-        k.add(types.InlineKeyboardButton("Confirm — Stop Payments", callback_data="admin:stop_confirm"),
-              types.InlineKeyboardButton("Cancel", callback_data="admin:cancel"))
-        bot.send_message(chat_id, "⚠️ Are you sure you want to stop receiving payments for today?", reply_markup=k)
-    elif t == "Resume Payments":
-        set_setting("daily_stop_date", local_today().isoformat())
-        set_setting("daily_stop_active", "false")
-        bot.reply_to(message, "Payments have been resumed. Today's successful payment count and slot phase have been preserved.", reply_markup=admin_keyboard())
-    elif t == "6. Download DB2 files":
-        k = types.InlineKeyboardMarkup(row_width=1)
-        k.add(types.InlineKeyboardButton("Download Complete DB2 Backup", callback_data="admin:db2_full"),
-              types.InlineKeyboardButton("Download Individual Tables", callback_data="admin:db2_tables"))
-        bot.send_message(chat_id, "Download DB2 Files", reply_markup=k)
-    elif t == "7. Update main channel":
-        _show_channel_switch(chat_id)
-    elif t == "Yes" or t == "YES":
-        pass
-    else:
-        admin_main_menu(chat_id)
 
+    admin_main_menu(chat_id)
+
+    
 
 def _yes_no_keyboard(prefix):
     k = types.InlineKeyboardMarkup()
