@@ -7,8 +7,8 @@ DB2: subscription/payment history, contact details, usage counters, daily totals
 Run exactly ONE polling instance for a BOT_TOKEN. PostgreSQL is authoritative;
 RAM is used only for short-lived cooldowns and bounded performance caches.
 """
-from __future__ import annotations
 
+from __future__ import annotations
 import csv
 import io
 import logging
@@ -136,8 +136,13 @@ def db_conn(db_pool, pool_gate):
         raise psycopg2.pool.PoolError("Timed out waiting for a PostgreSQL connection.")
     try:
         conn = db_pool.getconn()
-        conn.autocommit = False
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+conn.autocommit = False
+
+# Apply timeout inside the transaction, not during connection startup.
+with conn.cursor() as timeout_cur:
+    timeout_cur.execute("SET LOCAL statement_timeout = '30s'")
+
+with conn.cursor(cursor_factory=RealDictCursor) as cur:
             yield conn, cur
         conn.commit()
     except Exception:
