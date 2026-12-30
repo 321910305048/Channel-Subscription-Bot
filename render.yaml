@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: telegram-subscription-bot
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: NEON_DB1_URL
+        sync: false
+      - key: NEON_DB2_URL
+        sync: false
+      - key: CHANNEL_A_ID
+        sync: false
+      - key: CHANNEL_B_ID
+        sync: false
+      - key: UPI_ID
+        sync: false
+      - key: CONTACT_USERNAME
+        sync: false
+      - key: BOT_HANDLER_THREADS
+        value: "16"
+      - key: DB1_POOL_MAX
+        value: "4"
+      - key: DB2_POOL_MAX
+        value: "8"
+      - key: CHECK_INTERVAL_SECONDS
+        value: "30"
+      - key: LOG_LEVEL
+        value: INFO

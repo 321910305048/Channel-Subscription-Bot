@@ -1,0 +1,8 @@
+pyTelegramBotAPI==4.29.1
+Flask==3.1.2
+gunicorn==23.0.0
+psycopg2-binary==2.9.10
+pandas==2.3.3
+openpyxl==3.1.5
+xlrd==2.0.2
+pdfplumber==0.11.7

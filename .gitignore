@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.log
+bot_export_*
+bot_db2_backup_*
+bot_table_export_*
