@@ -92,18 +92,26 @@ app = Flask(__name__)
 
 # Keep pool sizes conservative on a small Render instance; override only after
 # measuring Neon connection use and handler wait time.
+
 DB1_POOL_MAX = max(2, int(os.getenv("DB1_POOL_MAX", "4")))
 DB2_POOL_MAX = max(2, int(os.getenv("DB2_POOL_MAX", "8")))
-db1_pool = pool.ThreadedConnectionPool(1, DB1_POOL_MAX, DB1_URL,
-                                       connect_timeout=10, application_name="telegram-subscription-db1",
-                                       options="-c statement_timeout=30000")
-db2_pool = pool.ThreadedConnectionPool(1, DB2_POOL_MAX, DB2_URL,
-                                       connect_timeout=10, application_name="telegram-subscription-db2",
-                                       options="-c statement_timeout=30000")
-# psycopg2's ThreadedConnectionPool raises immediately when exhausted. These
-# semaphores provide a short bounded wait before borrowing a connection.
+
+db1_pool = pool.ThreadedConnectionPool(
+    1, DB1_POOL_MAX, DB1_URL,
+    connect_timeout=10,
+    application_name="telegram-subscription-db1"
+)
+
+db2_pool = pool.ThreadedConnectionPool(
+    1, DB2_POOL_MAX, DB2_URL,
+    connect_timeout=10,
+    application_name="telegram-subscription-db2"
+)
+
+# Bounded waiting before borrowing a database connection.
 db1_pool_gate = threading.BoundedSemaphore(DB1_POOL_MAX)
 db2_pool_gate = threading.BoundedSemaphore(DB2_POOL_MAX)
+
 
 # Bounded process-local optimizations. Never authoritative for payment state.
 _cache_lock = threading.RLock()
