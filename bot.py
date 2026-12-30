@@ -93,6 +93,9 @@ app = Flask(__name__)
 # Keep pool sizes conservative on a small Render instance; override only after
 # measuring Neon connection use and handler wait time.
 
+DB1_POOL_MAX = max(2, int(os.getenv("DB1_POOL_MAX", "4")))
+DB2_POOL_MAX = max(2, int(os.getenv("DB2_POOL_MAX", "8")))
+
 db1_pool = pool.ThreadedConnectionPool(
     1,
     DB1_POOL_MAX,
