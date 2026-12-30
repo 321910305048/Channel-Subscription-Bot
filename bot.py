@@ -126,25 +126,32 @@ _temp_exports: dict[int, list[str]] = {}
 # ---------------------------------------------------------------------------
 # Database helpers and schema
 # ---------------------------------------------------------------------------
+
 @contextmanager
 def db_conn(db_pool, pool_gate):
     """Borrow a pooled connection with bounded waiting and safe cleanup."""
     conn = None
     broken = False
     acquired = pool_gate.acquire(timeout=10)
+
     if not acquired:
-        raise psycopg2.pool.PoolError("Timed out waiting for a PostgreSQL connection.")
+        raise psycopg2.pool.PoolError(
+            "Timed out waiting for a PostgreSQL connection."
+        )
+
     try:
         conn = db_pool.getconn()
-conn.autocommit = False
+        conn.autocommit = False
 
-# Apply timeout inside the transaction, not during connection startup.
-with conn.cursor() as timeout_cur:
-    timeout_cur.execute("SET LOCAL statement_timeout = '30s'")
+        # Apply timeout inside the transaction, not during connection startup.
+        with conn.cursor() as timeout_cur:
+            timeout_cur.execute("SET LOCAL statement_timeout = '30s'")
 
-with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
             yield conn, cur
+
         conn.commit()
+
     except Exception:
         if conn is not None:
             try:
@@ -152,15 +159,12 @@ with conn.cursor(cursor_factory=RealDictCursor) as cur:
             except Exception:
                 broken = True
         raise
+
     finally:
         if conn is not None:
-            try:
-                if conn.closed:
-                    broken = True
-                db_pool.putconn(conn, close=broken)
-            except Exception:
-                log.exception("Could not return database connection to pool")
+            db_pool.putconn(conn, close=broken)
         pool_gate.release()
+
 
 
 def db1_conn():
