@@ -1138,7 +1138,7 @@ def deliver_activation_jobs(limit: int = 25, only_subscription: int | None = Non
 
 
 def _record_successful_payment(c, row):
-    today = row["tran_date"] or local_today()
+    today = local_today()
     channel_key = row["channel_id"]
     c.execute("""INSERT INTO payment_count(tran_date,total_payments,total_30_payments,total_60_payments,total_sum,channel_id)
                  VALUES(%s,1,%s,%s,%s,%s)
