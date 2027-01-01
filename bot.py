@@ -44,8 +44,8 @@ PORT = int(os.getenv("PORT", "10000"))
 CHECK_SECONDS = max(10, int(os.getenv("CHECK_INTERVAL_SECONDS", "30")))
 
 # Current approved user window. Admin bypasses it.
-USER_OPEN = dtime(12, 15)
-USER_CLOSE = dtime(22, 45)
+USER_OPEN = dtime(1, 1)
+USER_CLOSE = dtime(23, 55)
 
 PLANS = {15: Decimal("30.00"), 25: Decimal("60.00")}
 START_DAILY_LIMIT = 4
